@@ -72,13 +72,26 @@ setPath('userData', path.join(__dirname, 'UserData'));
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
 	// 如果获取失败，说明已经有实例在运行了，直接退出
-	app.quit();
+	process.exit(0);
 }
 
-// 无名杀多开代码——一个实例多个窗口（from 诗笺）
-// app.on('second-instance', (event, argv) => {
-	// createWindow();
-// });
+// 应用多开——一个实例多个窗口
+app.on('second-instance', (event, commandLine, workingDirectory) => {
+	// 如果允许多开（将下一行代码修改为const allowMultiWindow = true;），则创建新窗口
+	const allowMultiWindow = false;
+	if (allowMultiWindow) {
+		createWindow();
+	} else {
+		// 如果不允许多开，则将已有的窗口还原并聚焦
+		if (windows.length > 0) {
+			const win = windows[0];
+			if (win) {
+				if (win.isMinimized()) win.restore(); // 如果最小化了，先还原
+				win.focus(); // 聚焦窗口
+			}
+		}
+	}
+});
 
 function createWindow() {
 	// 打开无名杀即开启全屏
@@ -131,8 +144,7 @@ app.on('ready', createWindow);
 
 // 应用退出后额外删除【C:\Users\用户名\AppData\Roaming\无名杀】文件夹，做到应用删除无残留
 // 要删除的目标路径
-let roamingDirPath;
-roamingDirPath = path.join(process.env.APPDATA, app.getName());
+const roamingDirPath = path.join(process.env.APPDATA, app.getName());
 // 定义递归删除目录的函数
 function deleteDirectory(dirPath) {
 	try {
